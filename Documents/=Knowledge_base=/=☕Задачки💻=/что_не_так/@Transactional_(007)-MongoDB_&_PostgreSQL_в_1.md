@@ -1,0 +1,43 @@
+## Фрагмент 7. MongoDB + PostgreSQL в одном методе (консистентность)
+
+```java
+@Service
+public class ProfileService {
+	
+    private final UserRepository userRepository;        // PostgreSQL
+    private final ProfileRepository profileRepository;  // MongoDB
+	
+    public ProfileService(UserRepository userRepository,
+                          ProfileRepository profileRepository) {
+        this.userRepository = userRepository;
+        this.profileRepository = profileRepository;
+    }
+	
+    @Transactional
+    public void createUser(UserRequest request) {
+        User user = userRepository.save(new User(request.getEmail()));
+		
+        Profile profile = new Profile(user.getId(), request.getBio());
+        profileRepository.save(profile);
+    }
+}
+```
+
+### **Косяки:**
+	
+1. **`@Transactional` не покрывает MongoDB** — Spring-транзакция работает только с реляционной БД (через `PlatformTransactionManager` для PostgreSQL). `profileRepository.save()` выполнится **вне** транзакции. Если MongoDB упадёт — user останется без профиля, и отката не будет. Middle+ должен это назвать.
+    
+2. **Нет компенсации** — нужен либо Outbox/Saga, либо `try/catch` с удалением user при ошибке MongoDB (но это тоже не атомарно), либо сделать профиль опциональным (lazy creation).
+    
+3. **Нет проверки на дубликат email** — unique constraint в БД должен быть, но нужно обработать `DataIntegrityViolationException`.
+    
+4. Нет идемпотентности (повторный вызов создаст дубль или упадёт на unique).
+
+---
+**Красные флаги Middle+:**
+
+- Не видит self-invocation (фрагмент 2) — это база.
+    
+- Не знает про rollback на checked exception (фрагмент 5) — пробел в Spring.
+    
+- Считает, что `@Transactional` работает с MongoDB (фрагмент 6) — не понимает менеджеры транзакций.

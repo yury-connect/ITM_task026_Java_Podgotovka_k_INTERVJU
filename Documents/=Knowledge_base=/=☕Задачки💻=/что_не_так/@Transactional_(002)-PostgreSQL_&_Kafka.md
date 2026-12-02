@@ -28,7 +28,7 @@ public class OrderService {
 ```
 
 ### **Косяки (Middle+ должен найти):**
-
+	
 1. **Dual write**: Kafka внутри `@Transactional` — событие может улететь, а транзакция откатиться (или наоборот). Для Middle+ достаточно назвать проблему и предложить Outbox / отправку после коммита (`TransactionSynchronization.afterCommit`).
     
 2. **`send()` без обработки ошибок** — `CompletableFuture` игнорируется, ошибка отправки теряется.

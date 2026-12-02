@@ -34,7 +34,7 @@ public class AppointmentService {
 ```
 
 ### **Что здесь не так?** (*кандидат должен назвать хотя бы 3–4 пункта*):
-
+	
 1. **Двойная запись (dual write) без Outbox.** `kafkaTemplate.send()` внутри `@Transactional` — это классическая проблема: если транзакция откатится после отправки, событие уже улетело (или наоборот — БД закоммитилась, а send упал). Правильно: Outbox pattern (таблица `outbox` в той же транзакции, отдельный поллер/CDC отправляет в Kafka) или transactional outbox через Debezium.
     
 2. **Нет проверки результата `send()`.** `kafkaTemplate.send()` возвращает `CompletableFuture`; без `.get()`/`.whenComplete()` ошибка отправки теряется молча. В Micronaut/Kafka аналогично — нужен callback/`@EventListener` на `SendFailure`.
