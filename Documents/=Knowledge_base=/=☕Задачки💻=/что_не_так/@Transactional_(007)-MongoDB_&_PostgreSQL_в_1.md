@@ -36,8 +36,17 @@ public class ProfileService {
 ---
 **Красные флаги Middle+:**
 
-- Не видит self-invocation (фрагмент 2) — это база.
-    
-- Не знает про rollback на checked exception (фрагмент 5) — пробел в Spring.
-    
-- Считает, что `@Transactional` работает с MongoDB (фрагмент 6) — не понимает менеджеры транзакций.
+- Считает, что `@Transactional` работает с MongoDB (фрагмент 7) — не понимает менеджеры транзакций.
+
+## Шпаргалка для оценки
+
+|Фрагмент|Ключевой косяк (must find)|Доп. (плюс)|
+|---|---|---|
+|1|Dual write Kafka+БД|`send()` без обработки, идемпотентность|
+|2|Self-invocation → нет транзакции|`orElseThrow()` без сообщения, атомарность|
+|3|`@Transactional` на private|Race condition, отрицательный остаток|
+|4|Нет идемпотентности консьюмера|DLQ, две транзакции (Kafka+БД), пустой конструктор|
+|5|Checked exception → нет rollback|Race condition, `amount > 0`|
+|6|`@Transactional` не покрывает MongoDB|Компенсация, дубликат email|
+
+---
